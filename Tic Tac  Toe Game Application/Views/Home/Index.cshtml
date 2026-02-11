@@ -1,0 +1,268 @@
+﻿@model Tic_Tac__Toe_Game_Application.Models.TicTacToeModel
+@{
+    var player = ViewBag.Player ?? "X"; // Player X or O
+    var gameId = ViewBag.GameId ?? "ROOM01"; // Room/Game ID
+}
+
+<style>
+    body {
+        background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+
+    .game-wrapper {
+        position: relative;
+        min-height: 550px;
+        margin-top: 50px;
+        text-align: center;
+    }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        gap: 12px;
+        justify-content: center;
+        margin: 100px auto 50px auto;
+    }
+
+    .cell {
+        width: 100px;
+        height: 100px;
+        border-radius: 15px;
+        border: 2px solid #ddd;
+        font-size: 40px;
+        font-weight: bold;
+        background: #f4f7fa;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.08);
+    }
+
+        .cell:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .cell:hover:not(:disabled) {
+            transform: scale(1.1);
+            background: #e3f2fd;
+            border-color: #90caf9;
+        }
+
+    .player-box {
+        position: absolute;
+        width: 380px;
+        height: 65px;
+        background: #fff8e7;
+        border-radius: 12px;
+        padding: 8px 15px;
+        box-shadow: 0 4px 10px rgba(0,0,0,.15);
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        font-size: 12px;
+        line-height: 1.3;
+        transition: all 0.2s ease-in-out;
+    }
+
+        .player-box img {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            margin-right: 12px;
+        }
+
+    .player-two {
+        top: -10px;
+        left: 20px;
+    }
+
+    .player-one {
+        bottom: 30px;
+        right: 20px;
+    }
+
+    @@keyframes glow-blue {
+        0%
+
+    {
+        box-shadow: 0 0 10px rgba(33,150,243,0.5);
+    }
+
+    50% {
+        box-shadow: 0 0 20px rgba(33,150,243,0.8);
+    }
+
+    100% {
+        box-shadow: 0 0 10px rgba(33,150,243,0.5);
+    }
+
+    }
+
+    .player-box.active {
+        animation: glow-blue 1s infinite;
+        border-color: #2196f3;
+    }
+
+    h2 {
+        font-size: 28px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 25px;
+    }
+
+    h4 {
+        margin-top: 20px;
+        font-size: 18px;
+        color: #555;
+    }
+
+    .btn-reset {
+        margin-top: 20px;
+        padding: 10px 25px;
+        font-size: 16px;
+        border-radius: 12px;
+        border: none;
+        background: #1976d2;
+        color: white;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+    }
+
+        .btn-reset:hover {
+            background: #1565c0;
+            transform: scale(1.05);
+        }
+
+    @@media (max-width: 500px) {
+        .board
+
+    {
+        grid-template-columns: repeat(3, 70px);
+        gap: 8px;
+        margin-top: 80px;
+    }
+
+    .cell {
+        width: 70px;
+        height: 70px;
+        font-size: 28px;
+    }
+
+    .player-box {
+        width: 260px;
+        height: 60px;
+        font-size: 11px;
+    }
+
+        .player-box img {
+            width: 40px;
+            height: 40px;
+        }
+
+    }
+</style>
+
+<div class="container">
+    <div class="game-wrapper">
+        <!-- Player O (Top) -->
+        <div class="player-box player-two @(player == "O" ? "active" : "")" id="playerTopBox">
+            <img src="https://i.imgur.com/Z6a9B8Q.png" />
+            <div>
+                <strong>Player O</strong><br />
+                Games: <span id="topGames">0</span> |
+                Wins: <span id="topWins">0</span> |
+                Loss: <span id="topLoss">0</span> |
+                Draw: <span id="topDraw">0</span>
+            </div>
+        </div>
+
+        <h2>Tic Tac Toe MVC</h2>
+
+        <!-- Board -->
+        <div class="board">
+            @for (int i = 0; i < 9; i++)
+            {
+                <button class="cell" data-index="@i">@Model.Board[i]</button>
+            }
+        </div>
+
+        <h4 id="status">@Model.Winner ?? "Turn: " + Model.CurrentPlayer</h4>
+        <button id="resetBtn" class="btn-reset">Reset Game</button>
+
+        <!-- Player X (Bottom) -->
+        <div class="player-box player-one @(player == "X" ? "active" : "")" id="playerBottomBox">
+            <img src="https://i.imgur.com/7k12EPD.png" />
+            <div>
+                <strong>Player X</strong><br />
+                Games: <span id="bottomGames">0</span> |
+                Wins: <span id="bottomWins">0</span> |
+                Loss: <span id="bottomLoss">0</span> |
+                Draw: <span id="bottomDraw">0</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sounds -->
+<audio id="victorySound" preload="auto">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-bell-2013.mp3" type="audio/mpeg">
+</audio>
+<audio id="loseSound" preload="auto">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-losing-bleep-2014.mp3" type="audio/mpeg">
+</audio>
+<audio id="drawSound" preload="auto">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-game-level-failed-2059.mp3" type="audio/mpeg">
+</audio>
+
+
+@section Scripts {
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        let player = null;
+        const gameId = "@ViewBag.GameId";
+
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/gameHub")
+            .build();
+
+        connection.start().then(() => connection.invoke("JoinGame", gameId));
+
+        connection.on("AssignPlayer", function(p) {
+            player = p;
+        });
+
+        connection.on("UpdateBoard", function(game) {
+            document.querySelectorAll('.cell').forEach((cell, idx) => {
+                cell.textContent = game.Board[idx];
+                cell.disabled = game.CurrentPlayer !== player || game.Winner != null;
+            });
+
+            const status = document.getElementById("status");
+            status.textContent = game.Winner ? `Winner: ${game.Winner}` : `Turn: ${game.CurrentPlayer}`;
+
+            if (game.Winner) {
+                if (game.Winner === "Draw") document.getElementById("drawSound").play();
+                else if (game.Winner === player) document.getElementById("victorySound").play();
+                else document.getElementById("loseSound").play();
+            }
+        });
+
+        document.querySelectorAll(".cell").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const index = parseInt(btn.getAttribute("data-index"));
+                connection.invoke("MakeMove", gameId, index, player);
+            });
+        });
+
+        document.getElementById("resetBtn").addEventListener("click", () => {
+            connection.invoke("ResetGame", gameId);
+        });
+    </script>
+
+}
+
+

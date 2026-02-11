@@ -1,0 +1,135 @@
+﻿@{
+    ViewData["Title"] = "Login";
+}
+
+<style>
+    html, body {
+        height: 100%;
+        margin: 0;
+        background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .login-container {
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .login-card {
+        background-color: rgba(255, 255, 255, 0.95);
+        padding: 40px 30px;
+        border-radius: 15px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        width: 100%;
+        max-width: 400px;
+        text-align: center;
+    }
+
+        .login-card h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+    /* Tic Tac Toe icon above login */
+    .tic-tac-toe-icon {
+        display: grid;
+        grid-template-columns: repeat(3, 30px);
+        grid-template-rows: repeat(3, 30px);
+        gap: 5px;
+        justify-content: center;
+        margin: 0 auto 25px auto;
+    }
+
+        .tic-tac-toe-icon div {
+            width: 30px;
+            height: 30px;
+            background-color: #f4f7fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+    .login-card input[type="text"] {
+        width: 100%;
+        padding: 12px 15px;
+        margin-bottom: 20px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+        transition: all 0.2s ease-in-out;
+    }
+
+        .login-card input[type="text"]:focus {
+            border-color: #2196f3;
+            box-shadow: 0 0 5px rgba(33, 150, 243, 0.5);
+            outline: none;
+        }
+
+    .login-card button {
+        width: 100%;
+        padding: 12px;
+        background-color: #2196f3;
+        color: white;
+        font-size: 16px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+    }
+
+        .login-card button:hover {
+            background-color: #1976d2;
+            transform: scale(1.03);
+        }
+
+    @@media (max-width: 576px) {
+        .login-card
+
+    {
+        padding: 30px 20px;
+    }
+
+    .tic-tac-toe-icon {
+        grid-template-columns: repeat(3, 25px);
+        grid-template-rows: repeat(3, 25px);
+        gap: 4px;
+    }
+
+        .tic-tac-toe-icon div {
+            font-size: 16px;
+            width: 25px;
+            height: 25px;
+        }
+
+    }
+</style>
+
+<div class="login-container">
+    <div class="login-card">
+        <!-- Tic Tac Toe Icon -->
+        <div class="tic-tac-toe-icon">
+            <div>X</div>
+            <div>O</div>
+            <div>X</div>
+            <div>O</div>
+            <div>X</div>
+            <div>O</div>
+            <div>X</div>
+            <div>O</div>
+            <div>X</div>
+        </div>
+
+        <h2>Player Login</h2>
+
+        <form asp-action="Login" method="post">
+            <input type="text" name="Name" placeholder="Enter your player name" required />
+            <button type="submit">Login</button>
+        </form>
+    </div>
+</div>

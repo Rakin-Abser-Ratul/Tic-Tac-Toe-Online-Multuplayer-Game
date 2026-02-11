@@ -1,0 +1,72 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Tic Tac Toe</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body style="min-height:100vh; display:flex; flex-direction:column;">
+
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-light bg-white border-bottom box-shadow">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
+                    Tic Tac Toe
+                </a>
+
+                <div class="ms-auto">
+                    <ul class="navbar-nav d-flex flex-row align-items-center">
+                        @{
+                            var sessionName = HttpContextAccessor.HttpContext.Session.GetString("PlayerName");
+                        }
+
+                        @if (!string.IsNullOrEmpty(sessionName))
+                        {
+                            <li class="nav-item">
+                                <form asp-controller="Home" asp-action="Profile" method="get" class="d-inline-flex align-items-center m-0">
+                                    <button type="submit" class="btn btn-link nav-link text-dark fw-medium px-2 m-0" style="text-decoration: none; border: none; background: none;">
+                                        Profile
+                                    </button>
+                                </form>
+                            </li>
+
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline-flex align-items-center m-0">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm ms-2">
+                                        Logout
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Login">Login</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" style="flex:1; width:100%;">
+        @RenderBody()
+    </main>
+
+    <footer class="border-top footer text-muted mt-auto py-3">
+        <div class="container text-center">
+            &copy; 2026 - Tic Tac Toe Game
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

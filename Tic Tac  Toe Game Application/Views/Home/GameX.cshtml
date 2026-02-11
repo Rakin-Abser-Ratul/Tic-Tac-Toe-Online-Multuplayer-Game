@@ -1,0 +1,252 @@
+﻿@model Tic_Tac__Toe_Game_Application.Models.TicTacToeModel
+@{
+    var gameId = ViewBag.GameId;
+    var mySymbol = "X";
+}
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        background-color: #f8f9fa;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .game-page-container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .game-wrapper {
+        position: relative;
+        width: 900px;
+        height: 85vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .leave-btn {
+        position: absolute;
+        right: 0;
+        top: 0;
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 10px 22px;
+        font-weight: bold;
+        cursor: pointer;
+        border-radius: 8px;
+        z-index: 1001;
+        transition: background 0.2s;
+    }
+
+        .leave-btn:hover {
+            background-color: #c82333;
+        }
+
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 110px);
+        gap: 15px;
+        margin: 15px auto;
+    }
+
+    .cell {
+        width: 110px;
+        height: 110px;
+        border-radius: 15px;
+        border: 2px solid #ddd;
+        font-size: 50px;
+        font-weight: 900;
+        background: #fff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+    }
+
+    .color-x {
+        color: #007bff;
+    }
+
+    .color-o {
+        color: #dc3545;
+    }
+
+    .player-box {
+        position: absolute;
+        width: 340px;
+        height: 95px;
+        background: #fff;
+        border-radius: 12px;
+        padding: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,.1);
+        display: flex;
+        align-items: center;
+        border: 3px solid transparent;
+        transition: all 0.4s ease; /* Smooth transition for glow */
+    }
+
+    .player-two {
+        top: 0;
+        left: 0;
+    }
+
+    .player-one {
+        bottom: 0;
+        right: 0;
+    }
+
+    /* Turn Animations */
+    .glow-x {
+        border-color: #007bff;
+        box-shadow: 0 0 20px rgba(0, 123, 255, 0.6);
+        transform: scale(1.02);
+    }
+
+    .glow-o {
+        border-color: #dc3545;
+        box-shadow: 0 0 20px rgba(220, 53, 69, 0.6);
+        transform: scale(1.02);
+    }
+
+    #waitingOverlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,0.9);
+        z-index: 500;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-radius: 20px;
+    }
+</style>
+
+<div class="game-page-container">
+    <div class="game-wrapper">
+        <button onclick="leaveGame()" class="leave-btn">Leave Game</button>
+
+        <div id="waitingOverlay">
+            <div class="spinner-border text-primary mb-3"></div>
+            <h4>Waiting for Opponent...</h4>
+        </div>
+
+        <div id="boxO" class="player-box player-two">
+            <img src="https://i.imgur.com/Z6a9B8Q.png" style="width:60px; height:60px; margin-right:15px; border-radius:50%;">
+            <div class="player-info">
+                <strong><span id="nameO">@Model.PlayerOName</span> <span class="color-o">(O)</span></strong><br />
+                <small>M:<span id="matchesO">0</span> | W:<span id="winsO">0</span> | L:<span id="lossO">0</span> | D:<span id="drawsO">0</span></small>
+            </div>
+        </div>
+
+        <h2>Tic Tac Toe</h2>
+        <div class="board">
+            @for (int i = 0; i < 9; i++)
+            {
+                <button class="cell" onclick="makeMove(@i)" id="cell-@i"></button>
+            }
+        </div>
+        <h4 id="statusText">Connecting...</h4>
+        <button id="restartBtn" style="display:none;" class="btn btn-primary" onclick="requestRestart()">Play Again</button>
+
+        <div id="boxX" class="player-box player-one">
+            <img src="https://i.imgur.com/7k12EPD.png" style="width:60px; height:60px; margin-right:15px; border-radius:50%;">
+            <div class="player-info">
+                <strong><span id="nameX">@Model.PlayerXName</span> <span class="color-x">(X - You)</span></strong><br />
+                <small>M:<span id="matchesX">0</span> | W:<span id="winsX">0</span> | L:<span id="lossX">0</span> | D:<span id="drawsX">0</span></small>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/gameHub")
+            .withAutomaticReconnect()
+            .build();
+
+        const mySymbol = "X";
+
+        connection.on("UpdateBoard", (game, pX, pO) => {
+            if (!game) return;
+
+            const opponentName = game.playerOName || game.PlayerOName;
+            const hostName = game.playerXName || game.PlayerXName;
+            const board = game.board || game.Board;
+            const curr = game.currentPlayer || game.CurrentPlayer;
+            const winner = game.winner || game.Winner;
+
+            // Handle Waiting Overlay
+            document.getElementById("waitingOverlay").style.display = opponentName ? "none" : "flex";
+            document.getElementById("nameO").innerText = opponentName || "Waiting...";
+            document.getElementById("nameX").innerText = (hostName || "X") + " (You)";
+
+            // --- ANIMATION GLOW LOGIC ---
+            // Remove glows first
+            document.getElementById("boxX").classList.remove("glow-x");
+            document.getElementById("boxO").classList.remove("glow-o");
+
+            // Apply glow to current player only if there is no winner
+            if (!winner) {
+                if (curr === "X") {
+                    document.getElementById("boxX").classList.add("glow-x");
+                } else if (curr === "O") {
+                    document.getElementById("boxO").classList.add("glow-o");
+                }
+            }
+
+            document.querySelectorAll(".cell").forEach((cell, i) => {
+                cell.innerText = board[i] || "";
+                cell.classList.remove("color-x", "color-o");
+                if(board[i] === "X") cell.classList.add("color-x");
+                if(board[i] === "O") cell.classList.add("color-o");
+                cell.disabled = (curr !== mySymbol || board[i] || winner || !opponentName);
+            });
+
+            if(pX) {
+                document.getElementById("matchesX").innerText = pX.matchesPlayed ?? pX.MatchesPlayed ?? 0;
+                document.getElementById("winsX").innerText = pX.wins ?? pX.Wins ?? 0;
+                document.getElementById("lossX").innerText = pX.loses ?? pX.Loses ?? 0;
+                document.getElementById("drawsX").innerText = pX.draws ?? pX.Draws ?? 0;
+            }
+
+            if(pO) {
+                document.getElementById("matchesO").innerText = pO.matchesPlayed ?? pO.MatchesPlayed ?? 0;
+                document.getElementById("winsO").innerText = pO.wins ?? pO.Wins ?? 0;
+                document.getElementById("lossO").innerText = pO.loses ?? pO.Loses ?? 0;
+                document.getElementById("drawsO").innerText = pO.draws ?? pO.Draws ?? 0;
+            }
+
+            document.getElementById("restartBtn").style.display = winner ? "block" : "none";
+            document.getElementById("statusText").innerText = winner ? (winner === "Draw" ? "Draw!" : winner + " Wins!") : (curr === mySymbol ? "Your Turn" : "Opponent's Turn");
+        });
+
+        connection.on("OpponentLeft", () => {
+            document.getElementById("waitingOverlay").style.display = "flex";
+            document.getElementById("nameO").innerText = "Waiting...";
+            document.getElementById("boxO").classList.remove("glow-o");
+            document.getElementById("boxX").classList.remove("glow-x");
+            document.querySelectorAll(".cell").forEach(c => c.innerText = "");
+        });
+
+        connection.start().then(() => {
+            connection.invoke("JoinGame", "@gameId");
+        });
+
+        function makeMove(i) { connection.invoke("MakeMove", "@gameId", i, mySymbol); }
+        function requestRestart() { connection.invoke("ResetGame", "@gameId"); }
+        function leaveGame() { window.location.href = '/Home/Lobby'; }
+    </script>
+}

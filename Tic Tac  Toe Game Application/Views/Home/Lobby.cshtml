@@ -1,0 +1,215 @@
+﻿@model List<Tic_Tac__Toe_Game_Application.Models.GameRoomModel>
+
+@{
+    var playerName = ViewBag.PlayerName ?? "Player";
+}
+
+<style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #1f2d3d;
+    }
+
+    .lobby-container {
+        max-width: 950px;
+        margin: 70px auto;
+        padding: 30px;
+        text-align: center;
+        background: rgba(255,255,255,0.35);
+        backdrop-filter: blur(10px);
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,0.4);
+        box-shadow: 0 10px 35px rgba(0,0,0,0.15);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 30px;
+        border: 2px solid #1f2d3d;
+        background: transparent;
+    }
+
+    thead {
+        background: rgba(255,255,255,0.45);
+    }
+
+        thead th {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid #1f2d3d;
+            font-size: 16px;
+            color: #1f2d3d;
+        }
+
+    tbody tr {
+        transition: background .2s ease;
+    }
+
+        tbody tr:hover {
+            background: rgba(255,255,255,0.4);
+        }
+
+    tbody td {
+        padding: 14px 12px;
+        border-bottom: 1px solid rgba(0,0,0,0.25);
+        vertical-align: middle;
+        font-size: 15px;
+        color: #1f2d3d;
+    }
+
+    tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    button {
+        padding: 6px 16px;
+        border: 1px solid #1f2d3d;
+        border-radius: 6px;
+        background: rgba(255,255,255,0.4);
+        color: #1f2d3d;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+        button:hover {
+            background: rgba(255,255,255,0.65);
+        }
+
+    .full {
+        font-weight: bold;
+        color: #555;
+    }
+
+    a {
+        display: inline-block;
+        margin-top: 22px;
+        padding: 10px 24px;
+        border: 2px solid #1f2d3d;
+        color: #1f2d3d;
+        text-decoration: none;
+        border-radius: 8px;
+        background: rgba(255,255,255,0.4);
+        transition: all 0.2s ease;
+    }
+
+        a:hover {
+            background: rgba(255,255,255,0.65);
+        }
+</style>
+
+<div class="lobby-container">
+    <h2>Welcome, @playerName</h2>
+    <p id="roomsCount">Available Rooms: @Model.Count</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Room</th>
+                <th>Creator</th>
+                <th>Players</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="roomsTable">
+            @foreach (var room in Model)
+            {
+                <tr>
+                    <td>#@room.RoomId</td>
+                    <td>@room.CreatedBy</td>
+                    <td>@room.PlayerCount / 2</td>
+                    <td>
+                        @if (room.PlayerCount < 2)
+                        {
+                            <button data-room-id="@room.RoomId">Join</button>
+                        }
+                        else
+                        {
+                            <span class="full">Full</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <a href="#" id="createRoomBtn">Create Room</a>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+<script>
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/lobbyHub")
+        .withAutomaticReconnect()
+        .build();
+
+    connection.start().catch(err => console.error(err.toString()));
+
+    // Live room updates
+    connection.on("RoomsUpdated", function(rooms) {
+        const tbody = document.getElementById("roomsTable");
+        tbody.innerHTML = "";
+
+        rooms.forEach(room => {
+            // Use camelCase first, fallback to PascalCase
+            const roomId = room.roomId ?? room.RoomId;
+            const createdBy = room.createdBy ?? room.CreatedBy;
+            const playerCount = room.playerCount ?? room.PlayerCount;
+
+            const isFull = playerCount >= 2;
+            const actionHtml = isFull
+                ? `<span class="full">Full</span>`
+                : `<button data-room-id="${roomId}">Join</button>`;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>#${roomId}</td>
+                <td>${createdBy}</td>
+                <td>${playerCount} / 2</td>
+                <td>${actionHtml}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById("roomsCount").innerText = "Available Rooms: " + rooms.length;
+
+        // Add click events to Join buttons
+        document.querySelectorAll('button[data-room-id]').forEach(btn => {
+            btn.addEventListener("click", async () => {
+                const roomId = btn.getAttribute("data-room-id");
+
+                const response = await fetch("/Home/JoinRoom", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: `roomId=${roomId}`
+                });
+
+                const data = await response.json();
+                if (data.roomId) {
+                    // Redirect to GameY page when joining
+                    window.location.href = `/Home/Game?gameId=${data.roomId}`;
+                } else {
+                    alert(data.error || "Unable to join room");
+                }
+            });
+        });
+    });
+
+    // Handle Create Room click
+    document.getElementById("createRoomBtn").addEventListener("click", async (e) => {
+        e.preventDefault();
+
+        const response = await fetch("/Home/CreateRoom", { method: "POST" });
+        const data = await response.json();
+
+        if (data.roomId) {
+            // Redirect to GameX page when creating
+            window.location.href = `/Home/Game?gameId=${data.roomId}`;
+        } else {
+            alert(data.error || "Unable to create room");
+        }
+    });
+</script>
